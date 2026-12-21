@@ -1,0 +1,11 @@
+motor_bridge_node:
+  ros__parameters:
+    max_rpm: 3000.0
+    min_rpm_deadband: 25.0
+    time_constant_sec: 0.15
+    max_rpm_per_sec: 6000.0
+    linear_gain: 1000.0
+    lateral_gain: 1000.0
+    angular_gain: 500.0
+    publish_rate_hz: 50.0
+    cmd_timeout_sec: 0.5
