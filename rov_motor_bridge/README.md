@@ -102,7 +102,7 @@ colcon build --packages-select rov_motor_bridge --cmake-args -DPython3_EXECUTABL
 colcon test --packages-select rov_motor_bridge
 colcon test-result --verbose
 ```
-*All 6 GoogleTest cases pass (surge mixing, yaw mixing, saturation, deadband, first-order convergence, and slew-rate limiting).*
+*All 7 GoogleTest cases cover surge mixing, yaw mixing, saturation, deadband, first-order convergence, slew-rate limiting, non-finite (`NaN`/`Inf`) input handling, and config sanitization.*
 
 ### Launch & Verify Live Telemetry
 **Terminal 1 — Start the bridge node:**
