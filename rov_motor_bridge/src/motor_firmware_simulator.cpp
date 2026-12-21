@@ -6,14 +6,30 @@
 namespace rov_motor_bridge
 {
 
+MotorSimConfig MotorSimConfig::sanitized() const
+{
+  MotorSimConfig clean = *this;
+  clean.max_rpm = std::isfinite(clean.max_rpm) ? std::max(0.0, clean.max_rpm) : 0.0;
+  clean.min_rpm_deadband =
+    std::isfinite(clean.min_rpm_deadband) ? std::max(0.0, clean.min_rpm_deadband) : 0.0;
+  clean.time_constant_sec =
+    std::isfinite(clean.time_constant_sec) ? std::max(0.0, clean.time_constant_sec) : 0.0;
+  clean.max_rpm_per_sec =
+    std::isfinite(clean.max_rpm_per_sec) ? std::max(0.0, clean.max_rpm_per_sec) : 0.0;
+  clean.linear_gain = std::isfinite(clean.linear_gain) ? clean.linear_gain : 0.0;
+  clean.lateral_gain = std::isfinite(clean.lateral_gain) ? clean.lateral_gain : 0.0;
+  clean.angular_gain = std::isfinite(clean.angular_gain) ? clean.angular_gain : 0.0;
+  return clean;
+}
+
 MotorFirmwareSimulator::MotorFirmwareSimulator(const MotorSimConfig & config)
-: config_(config)
+: config_(config.sanitized())
 {
 }
 
 double MotorFirmwareSimulator::applyDeadbandAndClamp(double rpm) const
 {
-  if (std::abs(rpm) < config_.min_rpm_deadband) {
+  if (!std::isfinite(rpm) || std::abs(rpm) < config_.min_rpm_deadband) {
     return 0.0;
   }
   return std::clamp(rpm, -config_.max_rpm, config_.max_rpm);
@@ -21,9 +37,13 @@ double MotorFirmwareSimulator::applyDeadbandAndClamp(double rpm) const
 
 void MotorFirmwareSimulator::setVelocityCommand(double linear_x, double linear_y, double angular_z)
 {
-  const double surge = linear_x * config_.linear_gain;
-  const double sway = linear_y * config_.lateral_gain;
-  const double yaw = angular_z * config_.angular_gain;
+  const double safe_vx = std::isfinite(linear_x) ? linear_x : 0.0;
+  const double safe_vy = std::isfinite(linear_y) ? linear_y : 0.0;
+  const double safe_wz = std::isfinite(angular_z) ? angular_z : 0.0;
+
+  const double surge = safe_vx * config_.linear_gain;
+  const double sway = safe_vy * config_.lateral_gain;
+  const double yaw = safe_wz * config_.angular_gain;
 
   // Vectored 4-thruster ROV mixing:
   // FL: +surge - sway - yaw
@@ -38,7 +58,7 @@ void MotorFirmwareSimulator::setVelocityCommand(double linear_x, double linear_y
 
 void MotorFirmwareSimulator::step(double dt_sec)
 {
-  if (dt_sec <= 0.0) {
+  if (!std::isfinite(dt_sec) || dt_sec <= 0.0) {
     return;
   }
 

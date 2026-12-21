@@ -1,3 +1,4 @@
+#include <limits>
 #include <gtest/gtest.h>
 #include "rov_motor_bridge/motor_firmware_simulator.hpp"
 
@@ -69,4 +70,42 @@ TEST(MotorFirmwareSimulatorTest, SlewRateLimiting)
   sim.step(0.1);                          // Max delta = 100 RPM
 
   EXPECT_DOUBLE_EQ(sim.actualRpms()[0], 100.0);
+}
+
+TEST(MotorFirmwareSimulatorTest, HandlesNonFiniteInputsAndReset)
+{
+  MotorFirmwareSimulator sim;
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  const double inf = std::numeric_limits<double>::infinity();
+
+  sim.setVelocityCommand(nan, inf, -inf);
+  for (double rpm : sim.targetRpms()) {
+    EXPECT_DOUBLE_EQ(rpm, 0.0);
+  }
+
+  sim.setVelocityCommand(1.0, 0.0, 0.0);
+  sim.step(nan);
+  EXPECT_DOUBLE_EQ(sim.actualRpms()[0], 0.0);
+
+  sim.step(0.1);
+  EXPECT_GT(sim.actualRpms()[0], 0.0);
+
+  sim.reset();
+  for (std::size_t i = 0; i < MotorFirmwareSimulator::kNumMotors; ++i) {
+    EXPECT_DOUBLE_EQ(sim.targetRpms()[i], 0.0);
+    EXPECT_DOUBLE_EQ(sim.actualRpms()[i], 0.0);
+  }
+}
+
+TEST(MotorFirmwareSimulatorTest, SanitizesNegativeConfig)
+{
+  MotorSimConfig cfg;
+  cfg.max_rpm = -100.0;
+  cfg.max_rpm_per_sec = -50.0;
+  cfg.time_constant_sec = -1.0;
+  MotorFirmwareSimulator sim(cfg);
+
+  EXPECT_DOUBLE_EQ(sim.config().max_rpm, 0.0);
+  EXPECT_DOUBLE_EQ(sim.config().max_rpm_per_sec, 0.0);
+  EXPECT_DOUBLE_EQ(sim.config().time_constant_sec, 0.0);
 }

@@ -17,6 +17,9 @@ struct MotorSimConfig
   double linear_gain = 1000.0;       ///< Conversion gain from linear velocity (m/s) to RPM.
   double lateral_gain = 1000.0;      ///< Conversion gain from lateral velocity (m/s) to RPM.
   double angular_gain = 500.0;       ///< Conversion gain from angular velocity (rad/s) to RPM.
+
+  /// Return a sanitized copy with non-negative bounds enforced.
+  MotorSimConfig sanitized() const;
 };
 
 /// Simulates motor control firmware: cmd_vel mixing, saturation, slew-rate limiting,
@@ -45,7 +48,7 @@ public:
   const std::array<double, kNumMotors> & targetRpms() const { return target_rpms_; }
 
   /// Update simulator configuration.
-  void setConfig(const MotorSimConfig & config) { config_ = config; }
+  void setConfig(const MotorSimConfig & config) { config_ = config.sanitized(); }
   const MotorSimConfig & config() const { return config_; }
 
 private:
